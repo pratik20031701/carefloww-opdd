@@ -11,10 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "APP_LOGIN_USERNAME=test-user",
-        "APP_LOGIN_PASSWORD=test-password"
-})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("demo")
 class AuthenticationIntegrationTest {
     @Autowired
@@ -23,19 +20,19 @@ class AuthenticationIntegrationTest {
     @Test
     void apiRejectsAnonymousRequestsAndAcceptsConfiguredCredentials() {
         ResponseEntity<String> anonymous = restTemplate.getForEntity("/api/auth/session", String.class);
-        ResponseEntity<String> invalidCredentials = restTemplate.withBasicAuth("test-user", "wrong-password")
+        ResponseEntity<String> invalidCredentials = restTemplate.withBasicAuth("demo", "wrong-password")
                 .getForEntity("/api/auth/session", String.class);
-        ResponseEntity<String> authenticated = restTemplate.withBasicAuth("test-user", "test-password")
+        ResponseEntity<String> authenticated = restTemplate.withBasicAuth("demo", "demo")
                 .getForEntity("/api/auth/session", String.class);
         ResponseEntity<String> unauthorizedReport = restTemplate.getForEntity("/api/reports/summary", String.class);
-        ResponseEntity<String> authorizedReport = restTemplate.withBasicAuth("test-user", "test-password")
+        ResponseEntity<String> authorizedReport = restTemplate.withBasicAuth("demo", "demo")
                 .getForEntity("/api/reports/summary", String.class);
 
         assertEquals(401, anonymous.getStatusCode().value());
         assertEquals(401, invalidCredentials.getStatusCode().value());
         assertEquals(200, authenticated.getStatusCode().value());
         assertNotNull(authenticated.getBody());
-        assertTrue(authenticated.getBody().contains("\"username\":\"test-user\""));
+        assertTrue(authenticated.getBody().contains("\"username\":\"demo\""));
         assertEquals(401, unauthorizedReport.getStatusCode().value());
         assertEquals(200, authorizedReport.getStatusCode().value());
         assertNotNull(authorizedReport.getBody());

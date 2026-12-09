@@ -17,7 +17,7 @@ A small, demo-ready outpatient department workflow built with Spring Boot, JPA, 
 - Maven 3.9+
 - MySQL 8+ (or the in-memory H2 demo profile)
 - Node.js 20.11+ and npm
-- Login credentials configured with `APP_LOGIN_USERNAME` and `APP_LOGIN_PASSWORD`
+- Normal-profile login credentials configured with `APP_LOGIN_USERNAME` and `APP_LOGIN_PASSWORD`; the in-memory demo profile defaults to `demo` / `demo`.
 
 ## Start the backend
 
@@ -42,12 +42,10 @@ To run a local demo without MySQL, activate the in-memory profile instead:
 ```powershell
 cd backend
 $env:SPRING_PROFILES_ACTIVE = "demo"
-$env:APP_LOGIN_USERNAME = "demo"
-$env:APP_LOGIN_PASSWORD = "choose-a-local-password"
 mvn spring-boot:run
 ```
 
-The demo profile stores data in memory; records are lost when the backend stops.
+Log in with username `demo` and password `demo`. Override `APP_LOGIN_USERNAME` and `APP_LOGIN_PASSWORD` if needed. The demo profile stores data in memory; records are lost when the backend stops. Do not expose this shared demo login to untrusted networks or use it with real patient data.
 Use HTTPS and stronger credential management before exposing the application beyond local development.
 
 ## Start the Angular app
