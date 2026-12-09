@@ -1,0 +1,16 @@
+{
+  "name": "careflow-opd-launcher",
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "start": "concurrently --kill-others --names backend,frontend \"npm run backend\" \"npm run frontend:ready\"",
+    "backend": "mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=demo",
+    "frontend:ready": "wait-on tcp:localhost:8080 && npm run start --workspace=frontend -- --open"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "wait-on": "^9.5.1"
+  }
+}

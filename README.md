@@ -23,6 +23,17 @@ A small, demo-ready outpatient department workflow built with Spring Boot, JPA, 
 
 Create a MySQL database and user, or use a local development database named `careflow_opd`. By default, the backend connects to `jdbc:mysql://localhost:3306/careflow_opd` with username `root` and password `password`. Override these defaults using `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` environment variables.
 
+## Start the whole app with one command
+
+With Java 25+, Maven 3.9+, and Node.js installed, run these commands from the project root once to install dependencies and then launch both apps:
+
+```powershell
+npm install
+npm start
+```
+
+The launcher starts the backend with the in-memory demo profile, waits for it to be ready, starts Angular, and opens `http://localhost:4200` in your browser. Sign in with `demo` / `demo`. Press Ctrl+C in the terminal to stop both apps. The demo profile loses its data when stopped; do not expose its shared login to untrusted networks or use it with real patient data.
+
 In PowerShell:
 
 ```powershell
