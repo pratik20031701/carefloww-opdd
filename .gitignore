@@ -1,0 +1,8 @@
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+backend/target/
+*.iml
+.idea/
+.vscode/
+**/.github/modernize/

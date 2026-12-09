@@ -1,0 +1,363 @@
+<main class="login-page" *ngIf="!isAuthenticated">
+  <section class="login-card">
+    <a class="brand login-brand" href="#" (click)="$event.preventDefault()">
+      <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
+      <span class="brand-copy"><strong>careflow</strong><small>OUTPATIENT CARE</small></span>
+    </a>
+    <div class="eyebrow"><span class="eyebrow-dot"></span> SECURE WORKSPACE</div>
+    <h1>Welcome back</h1>
+    <p class="page-subtitle">Sign in to continue to the OPD desk.</p>
+    <form (ngSubmit)="login()" #loginForm="ngForm">
+      <label class="field-label" for="login-username">Username</label>
+      <input id="login-username" name="username" type="text" [(ngModel)]="loginDraft.username" autocomplete="username" required>
+      <label class="field-label login-password-label" for="login-password">Password</label>
+      <input id="login-password" name="password" type="password" [(ngModel)]="loginDraft.password" autocomplete="current-password" required>
+      <p class="login-error" *ngIf="loginError" role="alert">{{ loginError }}</p>
+      <button class="button button-primary button-full login-submit" type="submit" [disabled]="loginForm.invalid || loginBusy">
+        {{ loginBusy ? 'Signing in…' : 'Sign in' }} <span class="button-arrow">→</span>
+      </button>
+    </form>
+    <p class="login-note">Use the credentials configured for this application.</p>
+  </section>
+</main>
+
+<div class="app-shell" *ngIf="isAuthenticated">
+  <aside class="sidebar" [class.sidebar-collapsed]="sidebarCollapsed" [class.sidebar-open]="sidebarOpen">
+    <a class="brand" href="#" (click)="$event.preventDefault(); setScreen('patients')">
+      <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
+      <span class="brand-copy"><strong>careflow</strong><small>OUTPATIENT CARE</small></span>
+    </a>
+
+    <div class="nav-caption">PATIENT CARE</div>
+    <nav class="main-nav" aria-label="Main navigation">
+      <button type="button" class="nav-item" title="Patients" [class.active]="screen === 'patients'" (click)="setScreen('patients')">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"></circle><path d="M5 21v-1a7 7 0 0 1 14 0v1"></path></svg></span><span>Patients</span>
+      </button>
+      <button type="button" class="nav-item" title="Appointments" [class.active]="screen === 'appointments'" (click)="setScreen('appointments')">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg></span><span>Appointments</span>
+        <span class="nav-count" *ngIf="appointments.length">{{ appointments.length }}</span>
+      </button>
+      <button type="button" class="nav-item" title="Consultations" [class.active]="screen === 'consultation'" (click)="setScreen('consultation')">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h7l4 4v14H5V3h3z"></path><path d="M15 3v5h5M9 13h6M9 17h6"></path></svg></span><span>Consultations</span>
+      </button>
+      <button type="button" class="nav-item" title="Reports" [class.active]="screen === 'reports'" (click)="setScreen('reports')">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"></path><rect x="7" y="12" width="3" height="5" rx="1"></rect><rect x="13" y="9" width="3" height="8" rx="1"></rect><rect x="18" y="6" width="3" height="11" rx="1"></rect></svg></span><span>Reports</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-spacer"></div>
+    <div class="sidebar-help">
+      <div class="help-icon">✳</div>
+      <strong>Care, made simpler.</strong>
+      <p>Your front desk, all in one place.</p>
+    </div>
+    <div class="sidebar-footer"><span class="online-dot"></span> OPD desk <span class="footer-version">v1.0</span></div>
+  </aside>
+
+  <button *ngIf="sidebarOpen" class="sidebar-backdrop" type="button" aria-label="Close navigation" (click)="sidebarOpen = false"></button>
+
+  <div class="workspace" [class.sidebar-collapsed]="sidebarCollapsed">
+    <header class="topbar">
+      <div class="topbar-leading">
+        <button type="button" class="sidebar-toggle" (click)="toggleSidebar()" [attr.aria-expanded]="sidebarExpanded" aria-label="Toggle navigation">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </button>
+        <div class="breadcrumb"><span>OPD</span><span class="crumb-slash">/</span><strong>
+        {{ screen === 'patients' ? 'Patients' : screen === 'appointments' ? 'Appointments' : screen === 'consultation' ? 'Consultations' : 'Reports' }}
+        </strong></div>
+      </div>
+      <div class="topbar-right">
+        <div class="today-chip"><span class="calendar-tiny">▦</span>{{ today | date:'EEE, MMM d, y' }}</div>
+        <span class="topbar-divider"></span>
+        <div class="profile">
+          <div class="profile-avatar">{{ currentUser.slice(0, 2).toUpperCase() }}</div>
+          <div class="profile-copy"><strong>{{ currentUser }}</strong><small>Signed in</small></div>
+          <button type="button" class="logout-button" (click)="logout()">Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <div class="alert" *ngIf="errorMessage || successMessage" [class.alert-error]="errorMessage" [class.alert-success]="successMessage" role="status">
+        <span class="alert-symbol">{{ errorMessage ? '!' : '✓' }}</span>
+        <span>{{ errorMessage || successMessage }}</span>
+        <button type="button" class="alert-dismiss" aria-label="Dismiss message" (click)="dismissMessage()">×</button>
+      </div>
+
+      <ng-container *ngIf="screen === 'patients'">
+        <section class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span> PATIENT MANAGEMENT</div>
+            <h1>Good {{ hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening' }}, {{ currentUser }} <span class="wave">✦</span></h1>
+            <p class="page-subtitle">A clear view of your outpatient care, all in one place.</p>
+          </div>
+          <button type="button" class="button button-primary heading-action" (click)="setScreen('appointments')">
+            <span class="button-plus">＋</span> Book an appointment
+          </button>
+        </section>
+
+        <section class="stats-grid" aria-label="OPD overview">
+          <article class="stat-card">
+            <div class="stat-top"><span class="stat-icon stat-blue">♙</span><span class="stat-trend">ALL TIME</span></div>
+            <div class="stat-value">{{ patients.length }}</div>
+            <div class="stat-label">Registered patients</div>
+            <div class="stat-foot"><span class="stat-foot-dot blue-dot"></span> Patient records</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span class="stat-icon stat-violet">▦</span><span class="stat-trend">TODAY</span></div>
+            <div class="stat-value">{{ appointments.length }}</div>
+            <div class="stat-label">Appointments today</div>
+            <div class="stat-foot"><span class="stat-foot-dot violet-dot"></span> {{ pendingAppointments.length }} awaiting consultation</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span class="stat-icon stat-green">✓</span><span class="stat-trend">TODAY</span></div>
+            <div class="stat-value">{{ completedToday }}</div>
+            <div class="stat-label">Consultations completed</div>
+            <div class="stat-foot"><span class="stat-foot-dot green-dot"></span> Care delivered today</div>
+          </article>
+        </section>
+
+        <section class="content-grid patient-layout">
+          <article class="card registration-card">
+            <div class="card-heading">
+              <div><span class="section-kicker">NEW RECORD</span><h2>Register a patient</h2><p class="card-description">Add a patient to your care directory.</p></div>
+              <span class="heading-icon blue-soft">♙</span>
+            </div>
+            <form (ngSubmit)="registerPatient()" #patientForm="ngForm">
+              <label class="field-label" for="patient-name">Full name <span class="required">*</span></label>
+              <input id="patient-name" name="name" type="text" [(ngModel)]="patientDraft.name" placeholder="e.g. Ananya Sharma" maxlength="120" required>
+              <div class="field-row">
+                <div class="field">
+                  <label class="field-label" for="patient-gender">Gender <span class="required">*</span></label>
+                  <select id="patient-gender" name="gender" [(ngModel)]="patientDraft.gender" required>
+                    <option value="Female">Female</option><option value="Male">Male</option><option value="Other">Other</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="patient-age">Age <span class="required">*</span></label>
+                  <div class="input-suffix"><input id="patient-age" name="age" type="number" [(ngModel)]="patientDraft.age" min="0" max="125" required><span>yrs</span></div>
+                </div>
+              </div>
+              <label class="field-label" for="patient-phone">Phone number <span class="required">*</span></label>
+              <div class="input-prefix"><span>⌕</span><input id="patient-phone" name="phoneNumber" type="tel" [(ngModel)]="patientDraft.phoneNumber" placeholder="+91 98765 43210" minlength="7" maxlength="20" required></div>
+              <button class="button button-primary button-full" type="submit" [disabled]="patientForm.invalid || saving">
+                {{ saving ? 'Saving patient…' : 'Add patient' }} <span class="button-arrow">→</span>
+              </button>
+              <p class="form-footnote"><span>⌑</span> Patient information is saved to your OPD directory.</p>
+            </form>
+          </article>
+
+          <article class="card directory-card">
+            <div class="directory-heading">
+              <div><span class="section-kicker">DIRECTORY</span><h2>Patient records <span class="record-count">{{ patients.length }}</span></h2></div>
+              <div class="search-box">
+                <span class="search-symbol">⌕</span>
+                <input type="search" aria-label="Search patients" placeholder="Search name or phone" [(ngModel)]="searchTerm" (keyup.enter)="searchPatients()">
+                <button type="button" aria-label="Search" (click)="searchPatients()">↵</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table patient-table">
+                <thead><tr><th>PATIENT</th><th>AGE / GENDER</th><th>PHONE</th><th>RECORD</th></tr></thead>
+                <tbody>
+                  <tr *ngFor="let patient of patients">
+                    <td><div class="person-cell"><span class="person-avatar" [class]="'person-avatar avatar-' + (patient.id % 5)">{{ patient.name.charAt(0).toUpperCase() }}</span><div><strong>{{ patient.name }}</strong><small>PT-{{ patient.id.toString().padStart(4, '0') }}</small></div></div></td>
+                    <td><span class="age-gender">{{ patient.age }} yrs</span><small class="table-subtext">{{ patient.gender }}</small></td>
+                    <td class="phone-cell">{{ patient.phoneNumber }}</td>
+                    <td><button class="text-action" type="button" (click)="setScreen('appointments')">Book visit <span>↗</span></button></td>
+                  </tr>
+                  <tr *ngIf="patients.length === 0"><td colspan="4"><div class="empty-state"><span>♙</span><strong>No patient records yet</strong><small>Register a patient or adjust your search.</small></div></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span>Showing <strong>{{ patients.length }}</strong> patient{{ patients.length === 1 ? '' : 's' }}</span><span class="live-label"><span></span> LIVE DIRECTORY</span></div>
+          </article>
+        </section>
+      </ng-container>
+
+      <ng-container *ngIf="screen === 'appointments'">
+        <section class="page-heading compact-heading">
+          <div><div class="eyebrow"><span class="eyebrow-dot purple-dot"></span> APPOINTMENT DESK</div><h1>Appointments <span class="heading-count">{{ appointments.length }}</span></h1><p class="page-subtitle">Schedule visits and keep today's clinic moving smoothly.</p></div>
+          <div class="date-badge"><span>▦</span><div><small>SHOWING SCHEDULE FOR</small><strong>{{ today | date:'EEEE, MMMM d' }}</strong></div></div>
+        </section>
+        <section class="content-grid appointment-layout">
+          <article class="card booking-card">
+            <div class="card-heading">
+              <div><span class="section-kicker">SCHEDULE A VISIT</span><h2>Book appointment</h2><p class="card-description">Choose a patient, doctor and time.</p></div>
+              <span class="heading-icon purple-soft">▦</span>
+            </div>
+            <form (ngSubmit)="bookAppointment()" #appointmentForm="ngForm">
+              <label class="field-label" for="appointment-patient">Patient <span class="required">*</span></label>
+              <select id="appointment-patient" name="patientId" [(ngModel)]="appointmentDraft.patientId" required>
+                <option [ngValue]="null" disabled>Select a patient</option>
+                <option *ngFor="let patient of patients" [ngValue]="patient.id">{{ patient.name }} · {{ patient.phoneNumber }}</option>
+              </select>
+              <div *ngIf="patients.length === 0" class="inline-hint">No patients registered yet. Add a patient first.</div>
+              <label class="field-label" for="doctor-name">Doctor <span class="required">*</span></label>
+              <div class="input-prefix"><span class="doctor-prefix">Dr.</span><input id="doctor-name" name="doctorName" type="text" [(ngModel)]="appointmentDraft.doctorName" placeholder="Doctor's name" maxlength="120" required></div>
+              <label class="field-label" for="appointment-time">Date &amp; time <span class="required">*</span></label>
+              <input id="appointment-time" name="appointmentDateTime" type="datetime-local" [(ngModel)]="appointmentDraft.appointmentDateTime" [min]="minimumDateTime" required>
+              <button class="button button-primary button-full" type="submit" [disabled]="appointmentForm.invalid || saving || patients.length === 0">
+                {{ saving ? 'Booking…' : 'Confirm appointment' }} <span class="button-arrow">→</span>
+              </button>
+              <p class="form-footnote"><span>◷</span> Appointment details can be shared with the patient.</p>
+            </form>
+          </article>
+
+          <article class="card schedule-card">
+            <div class="directory-heading">
+              <div><span class="section-kicker">YOUR CLINIC</span><h2>Today's schedule <span class="record-count">{{ appointments.length }}</span></h2></div>
+              <span class="schedule-status"><span></span> TODAY</span>
+            </div>
+            <div class="schedule-list" *ngIf="appointments.length > 0">
+              <div class="schedule-row" *ngFor="let appointment of appointments">
+                <div class="schedule-time">{{ appointment.appointmentDateTime | date:'h:mm' }}<small>{{ appointment.appointmentDateTime | date:'a' }}</small></div>
+                <div class="schedule-line"><span [class.line-complete]="appointment.status === 'COMPLETED'"></span></div>
+                <div class="schedule-person"><span class="person-avatar" [class]="'person-avatar avatar-' + (appointment.patientId % 5)">{{ appointment.patientName.charAt(0).toUpperCase() }}</span><div><strong>{{ appointment.patientName }}</strong><small>with {{ appointment.doctorName }}</small></div></div>
+                <span class="status-pill" [class.status-done]="appointment.status === 'COMPLETED'">{{ appointment.status === 'COMPLETED' ? 'Completed' : 'Booked' }}</span>
+              </div>
+            </div>
+            <div class="empty-state schedule-empty" *ngIf="appointments.length === 0"><span>▦</span><strong>Your schedule is clear</strong><small>Appointments booked for today will appear here.</small><button type="button" class="text-action" (click)="appointmentDraft.appointmentDateTime = minimumDateTime">Book for today <span>→</span></button></div>
+            <div class="schedule-footer"><span><span class="timeline-dot"></span> Clinic schedule</span><span>{{ appointments.length }} visit{{ appointments.length === 1 ? '' : 's' }} today</span></div>
+          </article>
+        </section>
+      </ng-container>
+
+      <ng-container *ngIf="screen === 'consultation'">
+        <section class="page-heading compact-heading">
+          <div><div class="eyebrow"><span class="eyebrow-dot green-dot"></span> DOCTOR WORKSPACE</div><h1>Consultations</h1><p class="page-subtitle">Capture a visit summary and keep a patient's care history close.</p></div>
+          <div class="secure-badge"><span>✓</span> VISIT SUMMARY WORKSPACE</div>
+        </section>
+        <section class="content-grid consultation-layout">
+          <article class="card consultation-form-card">
+            <div class="card-heading">
+              <div><span class="section-kicker">VISIT SUMMARY</span><h2>Complete consultation</h2><p class="card-description">Record key vitals and a concise clinical note.</p></div>
+              <span class="heading-icon green-soft">✚</span>
+            </div>
+            <form (ngSubmit)="completeConsultation()" #consultationForm="ngForm">
+              <label class="field-label" for="consult-appointment">Booked appointment <span class="required">*</span></label>
+              <select id="consult-appointment" name="appointmentId" [(ngModel)]="selectedAppointmentId" required>
+                <option [ngValue]="null" disabled>Select an appointment</option>
+                <option *ngFor="let appointment of pendingAppointments" [ngValue]="appointment.id">
+                  {{ appointment.patientName }} · {{ appointment.doctorName }} · {{ appointment.appointmentDateTime | date:'MMM d, h:mm a' }}
+                </option>
+              </select>
+              <div class="selected-visit" *ngIf="selectedAppointment">
+                <span class="visit-avatar">{{ selectedAppointment.patientName.charAt(0).toUpperCase() }}</span>
+                <div><strong>{{ selectedAppointment.patientName }}</strong><small>Patient ID PT-{{ selectedAppointment.patientId.toString().padStart(4, '0') }}</small></div>
+                <span class="visit-doctor">{{ selectedAppointment.doctorName }}</span>
+              </div>
+              <div class="vitals-heading"><div><span class="section-kicker">PATIENT VITALS</span><p>Two quick measurements</p></div><span class="vitals-icon">⌁</span></div>
+              <div class="field-row">
+                <div class="field">
+                  <label class="field-label" for="pulse">Pulse <span class="required">*</span></label>
+                  <div class="input-suffix"><input id="pulse" name="pulse" type="number" [(ngModel)]="consultationDraft.pulse" min="30" max="220" required><span>bpm</span></div>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="temperature">Temperature <span class="required">*</span></label>
+                  <div class="input-suffix"><input id="temperature" name="temperature" type="number" [(ngModel)]="consultationDraft.temperature" min="30" max="45" step="0.1" required><span>°C</span></div>
+                </div>
+              </div>
+              <label class="field-label" for="consultation-notes">Doctor's notes <span class="required">*</span></label>
+              <textarea id="consultation-notes" name="notes" rows="4" [(ngModel)]="consultationDraft.notes" placeholder="Symptoms, findings, advice or follow-up…" maxlength="1000" required></textarea>
+              <div class="note-hint"><span>⌑</span> Keep notes clear and focused on the visit.</div>
+              <button class="button button-primary button-full complete-button" type="submit" [disabled]="consultationForm.invalid || saving || !pendingAppointments.length">
+                <span>✓</span> {{ saving ? 'Saving summary…' : 'Save & mark complete' }}
+              </button>
+            </form>
+          </article>
+
+          <article class="card history-card">
+            <div class="history-heading">
+              <div><span class="section-kicker">PATIENT RECORD</span><h2>Consultation history</h2><p class="card-description">Completed visits and clinical notes.</p></div>
+              <span class="heading-icon amber-soft">▤</span>
+            </div>
+            <label class="field-label" for="history-patient">Select patient</label>
+            <select id="history-patient" name="historyPatient" [ngModel]="selectedPatientId" (ngModelChange)="loadConsultations($event)">
+              <option [ngValue]="null">Choose a patient to view history</option>
+              <option *ngFor="let patient of patients" [ngValue]="patient.id">{{ patient.name }}</option>
+            </select>
+            <div class="history-empty" *ngIf="!selectedPatientId"><span class="history-empty-icon">◷</span><strong>Care history, in context</strong><p>Select a patient to see their completed consultations and visit notes.</p></div>
+            <div class="history-list" *ngIf="selectedPatientId && consultations.length">
+              <article class="history-entry" *ngFor="let item of consultations">
+                <div class="history-entry-top"><span class="history-date">{{ item.completedAt | date:'MMM d, y' }}</span><span class="complete-tag"><span></span> COMPLETED</span></div>
+                <strong>{{ item.doctorName }}</strong>
+                <small class="history-visit-date">Visit · {{ item.appointmentDateTime | date:'MMM d, y · h:mm a' }}</small>
+                <div class="vitals-chips"><span><b>♥</b> {{ item.pulse }} <small>bpm</small></span><span><b>◉</b> {{ item.temperature }} <small>°C</small></span></div>
+                <p class="history-notes">{{ item.notes }}</p>
+              </article>
+            </div>
+            <div class="history-no-results" *ngIf="selectedPatientId && consultations.length === 0"><span>▤</span><strong>No completed consultations</strong><small>Completed visit summaries will appear here.</small></div>
+            <div class="history-footer"><span class="history-lock">⌑</span> Clinical summaries are for care continuity.</div>
+          </article>
+        </section>
+      </ng-container>
+
+      <ng-container *ngIf="screen === 'reports'">
+        <section class="page-heading compact-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot purple-dot"></span> OPD REPORTING</div>
+            <h1>Sample reports</h1>
+            <p class="page-subtitle">A quick operational snapshot of patient visits and consultations.</p>
+          </div>
+          <div class="report-controls">
+            <label class="field-label" for="report-date">Daily report date</label>
+            <input id="report-date" type="date" [(ngModel)]="reportDate" (change)="loadReports()">
+            <button type="button" class="button button-primary report-refresh" (click)="loadReports()" [disabled]="reportsLoading">
+              {{ reportsLoading ? 'Refreshing…' : 'Refresh reports' }}
+            </button>
+          </div>
+        </section>
+
+        <p class="report-loading" *ngIf="reportsLoading" role="status">Loading report data…</p>
+        <section class="stats-grid reports-stats-grid" *ngIf="reportSummary as report" aria-label="OPD summary report">
+          <article class="stat-card">
+            <div class="stat-top"><span class="stat-icon stat-blue">♙</span><span class="stat-trend">ALL TIME</span></div>
+            <div class="stat-value">{{ report.totalPatients }}</div>
+            <div class="stat-label">Registered patients</div>
+            <div class="stat-foot"><span class="stat-foot-dot blue-dot"></span> Patient records</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span class="stat-icon stat-violet">▦</span><span class="stat-trend">ALL TIME</span></div>
+            <div class="stat-value">{{ report.totalAppointments }}</div>
+            <div class="stat-label">Appointments booked</div>
+            <div class="stat-foot"><span class="stat-foot-dot violet-dot"></span> Across all dates</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span class="stat-icon stat-green">◷</span><span class="stat-trend">SELECTED DAY</span></div>
+            <div class="stat-value">{{ dailyReport?.totalAppointments ?? report.appointmentsToday }}</div>
+            <div class="stat-label">Appointments on selected day</div>
+            <div class="stat-foot"><span class="stat-foot-dot green-dot"></span> {{ reportDate | date:'MMM d, y' }}</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span class="stat-icon amber-soft">✓</span><span class="stat-trend">ALL TIME</span></div>
+            <div class="stat-value">{{ report.completedConsultations }}</div>
+            <div class="stat-label">Completed consultations</div>
+            <div class="stat-foot"><span class="stat-foot-dot green-dot"></span> Visit summaries saved</div>
+          </article>
+        </section>
+
+        <section class="reports-layout" *ngIf="dailyReport as daily">
+          <article class="card report-card">
+            <div class="card-heading">
+              <div><span class="section-kicker">DAILY APPOINTMENTS</span><h2>{{ daily.date | date:'EEEE, MMMM d, y' }}</h2><p class="card-description">Appointments grouped by completion status.</p></div>
+              <span class="heading-icon purple-soft">▦</span>
+            </div>
+            <div class="report-metrics">
+              <div><span>Total appointments</span><strong>{{ daily.totalAppointments }}</strong></div>
+              <div><span>Booked</span><strong>{{ daily.bookedAppointments }}</strong></div>
+              <div><span>Completed</span><strong>{{ daily.completedAppointments }}</strong></div>
+            </div>
+          </article>
+          <article class="card report-card report-note-card">
+            <span class="section-kicker">REPORT NOTES</span>
+            <h2>Operational snapshot</h2>
+            <p class="card-description">Summary counts are calculated from the current patient, appointment, and consultation records.</p>
+            <p class="report-data-note">Reports contain aggregate counts only; no patient clinical notes are included.</p>
+          </article>
+        </section>
+      </ng-container>
+      <footer class="page-footer"><span>Careflow OPD</span><span>Care with clarity <b>·</b> Built for better visits</span></footer>
+    </main>
+  </div>
+</div>
